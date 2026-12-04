@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:05,000
+AccessAble AI — Technology for a More Accessible World. Concept film; not a live website demonstration.
+
+2
+00:00:05,000 --> 00:00:11,000
+Access is personal. Different people need different ways to communicate, navigate and take part. AI-generated illustrative visual — not an actual field observation.
+
+3
+00:00:11,000 --> 00:00:17,000
+Four named web sections: Text-to-Speech, Braille Converter, Real-Time Speech Captions, and Sign Language Translator. Behavior and performance are not validated here.
+
+4
+00:00:17,000 --> 00:00:23,000
+Seven concepts — not hardware builds: sign translation, captions, vibrating alert watch, voice navigation stick, smart Braille display, accessible traffic signal, AI personal assistant.
+
+5
+00:00:23,000 --> 00:00:30,000
+Explore. Validate. Improve. Physical devices are not built. The live site still needs validation. AI-generated illustrative visual — not an actual interview or field observation.
