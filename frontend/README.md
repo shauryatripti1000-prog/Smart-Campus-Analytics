@@ -1,16 +1,15 @@
-# React + Vite
+# HK27 128 — Lost & Found
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Next.js 14 community lost-and-found interface. The app uses the existing Supabase tables; it does not create or migrate them.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from your Supabase project. Never put a service-role key in the browser.
+2. Install dependencies with `npm install` and run `npm run dev` (or `npm run build && npm start`).
+3. Enable Supabase email authentication, configure confirmation redirect URLs for your deployment, and configure the `item-images` Storage bucket. The UI uses public image URLs. Allow authenticated users to upload only under their own `<auth.uid()>/` prefix; configure deletion and file size/type limits as appropriate.
 
-## React Compiler
+## Security requirements
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The existing database and its RLS policies are the security boundary. Before deploying, verify policies against real users: public item reads; authenticated users can insert and manage only their own items and contact rows; only an item owner or an approved claimant can read its contact row; claimants can create/read only their own claims; item owners can read claims on their items and update their status; other users cannot read claim answers. Enforce the found-item question requirement and `(item_id, claimant_id)` uniqueness in the database. The contact table must have a unique constraint on `item_id` for upsert. Ensure related records have appropriate foreign-key delete behavior. Test all policies using anon and multiple authenticated accounts, including direct API requests. The UI alone cannot enforce privacy or authorization.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Approval currently updates the claim and item in two requests, and item creation and contact creation are also separate requests (with best-effort rollback). For production-grade atomicity and concurrency control, implement transactional, authorization-checked Supabase RPCs for these operations and wire the client to them. Existing database/RLS configuration and real credentials are needed to test the end-to-end flows.
