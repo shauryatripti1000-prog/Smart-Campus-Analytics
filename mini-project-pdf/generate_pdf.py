@@ -58,7 +58,7 @@ DATA = {
             "flow": ["Camera input", "On-device AI checks", "Flag unusual events",
                      "Send short clips only", "Examiner dashboard"],
             "tagline": "Privacy first. Bandwidth smart.",
-            "video_url": None,   # <-- paste YouTube/Drive link to activate poster
+            "video_url": "https://raw.githubusercontent.com/shauryatripti1000-prog/Smart-Campus-Analytics/arena/3c702bcc-smart-campus-analytics/mini-project-pdf/videos/topic1-problem.mp4",
             "pitch": "On-device AI flags unusual exam events and shares only "
                      "short clips - no continuous streaming.",
             "highlights": ["No continuous video streaming",
@@ -105,7 +105,7 @@ DATA = {
             "flow": ["Verified case intake", "Risk checklist", "Tiered alerts",
                      "Sighting + GPS", "AI shortlist + review"],
             "tagline": "Every second counts.",
-            "video_url": None,   # <-- paste YouTube/Drive link to activate poster
+            "video_url": "https://raw.githubusercontent.com/shauryatripti1000-prog/Smart-Campus-Analytics/arena/3c702bcc-smart-campus-analytics/mini-project-pdf/videos/topic2-problem.mp4",
             "pitch": "Verified intake, risk-based tiered alerts, GPS sightings "
                      "and AI photo shortlisting in one place.",
             "highlights": ["Verified case intake", "Risk-based tiered alerts",
@@ -153,7 +153,7 @@ DATA = {
             "flow": ["Report lost item", "Upload found photo", "CLIP image matching",
                      "Top 3 matches", "Verify & return item"],
             "tagline": "Snap it. Match it. Return it.",
-            "video_url": None,   # <-- paste YouTube/Drive link to activate poster
+            "video_url": "https://raw.githubusercontent.com/shauryatripti1000-prog/Smart-Campus-Analytics/arena/3c702bcc-smart-campus-analytics/mini-project-pdf/videos/topic3-problem.mp4",
             "pitch": "Lost-item reports matched against found-item photos "
                      "with CLIP - top 3 matches, verified return.",
             "highlights": ["Image + text matching", "Top 3 candidate matches",
@@ -955,6 +955,14 @@ def _add_transitions(path):
     prefs[NameObject("/HideToolbar")] = BooleanObject(False)
     writer.root_object[NameObject("/ViewerPreferences")] = prefs
     writer.root_object[NameObject("/PageMode")] = NameObject("/UseOutlines")
+    # Embed the topic explainer MP4s as attachments inside the PDF file
+    # (openable from the viewer's Attachments panel; panels link outside).
+    for i in (1, 2, 3):
+        vp = os.path.join(HERE, "videos", f"topic{i}-problem.mp4")
+        if os.path.exists(vp):
+            with open(vp, "rb") as fh:
+                writer.add_attachment(f"topic{i}-problem.mp4", fh.read())
+            print(f"attachment: topic{i}-problem.mp4 embedded in PDF")
     tmp = path + ".tmp"
     with open(tmp, "wb") as fh:
         writer.write(fh)
