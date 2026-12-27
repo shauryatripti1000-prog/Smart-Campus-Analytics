@@ -45,6 +45,7 @@ ASSETS = os.path.join(HERE, "assets")
 # --------------------------------------------------------------------------
 DATA = {
     "group_no": "Not Assigned Yet",          # <-- fill in once assigned (e.g. "A-07")
+    "title_video_url": "https://raw.githubusercontent.com/shauryatripti1000-prog/Smart-Campus-Analytics/arena/3c702bcc-smart-campus-analytics/mini-project-pdf/videos/title-film.mp4",
     "team": [
         {"name": "Swastik Dharmendra Patil", "roll": "Roll No. : UST25R0101028"},
         {"name": "Meet Premnath Patil",      "roll": "Roll No. : Ust25R0101008"},
@@ -590,6 +591,64 @@ def draw_numbered(c, items, x, y0, size, max_w, leading, y_min=131.0,
 # --------------------------------------------------------------------------
 # Pages
 # --------------------------------------------------------------------------
+def page_title_launch(c, page_no):
+    """Dramatic opening title page (enhanced only): particles + glowing type
+    + PLAY TITLE FILM button linking to the title-reveal video."""
+    c.setFillColor(NAVY)
+    c.rect(0, 0, W, H, stroke=0, fill=1)
+    c.saveState()                               # soft accent glows
+    c.setFillColor(ACCENT)
+    c.setFillAlpha(0.55)
+    c.circle(720, 430, 260, stroke=0, fill=1)
+    c.circle(170, 70, 180, stroke=0, fill=1)
+    c.restoreState()
+    for i in range(110):                        # deterministic particles
+        x = (i * 167.3 + 40) % W
+        y = (i * 97.7 + 30) % H
+        c.setFillColor(GOLD if i % 4 == 0 else WHITE)
+        c.setFillAlpha(0.16 + 0.04 * (i % 7))
+        c.circle(x, y, 0.9 + (i % 5) * 0.35, stroke=0, fill=1)
+    c.setFillAlpha(1)
+    c.setFillColor(GOLD)
+    c.setFont(BOLD, 13)
+    c.drawCentredString(480, 432, "S.Y. B.TECH ·  AIML MINI PROJECT")
+    for text, ty, core in [("THREE IDEAS.", 338, WHITE),
+                           ("ONE TEAM.", 256, GOLD)]:
+        c.saveState()                           # glow halo (offset copies)
+        c.setFillColor(core)
+        c.setFillAlpha(0.20)
+        c.setFont(BOLD, 68)
+        for dx, dy in ((3, 3), (-3, 3), (3, -3), (-3, -3), (0, 4), (0, -4)):
+            c.drawCentredString(480 + dx, ty + dy, text)
+        c.restoreState()
+        c.setFillColor(core)
+        c.setFont(BOLD, 68)
+        c.drawCentredString(480, ty, text)
+    c.setFillColor(GOLD)
+    c.rect(390, 222, 180, 4, stroke=0, fill=1)
+    c.setFont(BOLD, 16)
+    c.drawCentredString(480, 194, "PROTECT  ·  LOCATE  ·  RETURN")
+    c.setFillColor(CARD)
+    c.setFont(REG, 13.5)
+    c.drawCentredString(480, 166,
+                        "Three student-built systems for a safer, smarter campus.")
+    x, y, w, h = 365, 92, 230, 36               # PLAY TITLE FILM pill
+    c.setFillColor(GOLD)
+    c.roundRect(x, y, w, h, 18, stroke=0, fill=1)
+    p = c.beginPath()
+    p.moveTo(x + 24, y + 9)
+    p.lineTo(x + 24, y + 27)
+    p.lineTo(x + 38, y + 18)
+    p.close()
+    c.setFillColor(NAVY)
+    c.drawPath(p, stroke=0, fill=1)
+    c.setFont(BOLD, 12.5)
+    c.drawCentredString(x + w / 2 + 18, y + 11.5, "PLAY TITLE FILM")
+    if DATA.get("title_video_url"):
+        c.linkURL(DATA["title_video_url"], (x, y, x + w, y + h), relative=0)
+    footer(c, page_no, "blue")
+
+
 def page_team(c, data, page_no):
     c.setFillColor(WHITE)
     c.rect(0, 0, W, H, stroke=0, fill=1)
@@ -963,6 +1022,11 @@ def _add_transitions(path):
             with open(vp, "rb") as fh:
                 writer.add_attachment(f"topic{i}-problem.mp4", fh.read())
             print(f"attachment: topic{i}-problem.mp4 embedded in PDF")
+    tp = os.path.join(HERE, "videos", "title-film.mp4")
+    if os.path.exists(tp):
+        with open(tp, "rb") as fh:
+            writer.add_attachment("title-film.mp4", fh.read())
+        print("attachment: title-film.mp4 embedded in PDF")
     tmp = path + ".tmp"
     with open(tmp, "wb") as fh:
         writer.write(fh)
@@ -993,6 +1057,9 @@ def build(data=None, out_path=None):
     total = len(topics)
     page_no = 1
 
+    if ENHANCED:
+        _bm("title", "Title Film")
+        page_title_launch(c, page_no); page_no += 1; c.showPage()
     _bm("team", "Meet the Team")
     page_team(c, data, page_no); page_no += 1; c.showPage()
     if ENHANCED:
