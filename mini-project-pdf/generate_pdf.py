@@ -324,15 +324,25 @@ def footer(c, page_no, kind="white"):
 
 
 def draw_bullets(c, items, x, y0, size, max_w, leading, font=None, color=None,
-                 floor=11.0):
-    """Bulleted list with wrapping + auto shrink to fit the card."""
+                 floor=11.0, y_min=120.0):
+    """Bulleted list with wrapping + auto fit inside the card.
+
+    Both the font size AND the leading shrink together (leading is capped
+    so the last baseline stays at or above y_min) until the whole list fits
+    above y_min. Lists that already fit keep the original size/leading.
+    """
     font = font or REG
     color = color or INK
+    start_size = size
     while True:
         laid = []
         for it in items:
             laid.extend(wrap(c, "• " + it, font, size, max_w))
-        if y0 - (len(laid) - 1) * leading >= 120 or size <= floor:
+        if len(laid) <= 1:
+            break
+        max_leading = (y0 - y_min) / (len(laid) - 1)
+        if max_leading >= 1.3 * size or size <= floor:
+            leading = min(leading * size / start_size, max_leading)
             break
         size -= 0.5
     c.setFont(font, size)
@@ -500,7 +510,7 @@ def page_scope(c, topic, idx, page_no):
     c.setFont(BOLD, size)
     c.drawString(82.8, 317.23, heading)
     draw_bullets(c, topic["modules"], 82.8, 275.95, 15.96, 358.8, 25.2,
-                 font=REG, color=INK, floor=11)
+                 font=REG, color=INK, floor=10.0, y_min=130.0)
 
     # right: technologies ("Label : value")
     tech_bullets = [f"{label} : {value}" for label, value in topic["tech"]]
