@@ -58,6 +58,7 @@ DATA = {
             "flow": ["Camera input", "On-device AI checks", "Flag unusual events",
                      "Send short clips only", "Examiner dashboard"],
             "tagline": "Privacy first. Bandwidth smart.",
+            "video_url": None,   # <-- paste YouTube/Drive link to activate poster
             "pitch": "On-device AI flags unusual exam events and shares only "
                      "short clips - no continuous streaming.",
             "highlights": ["No continuous video streaming",
@@ -104,6 +105,7 @@ DATA = {
             "flow": ["Verified case intake", "Risk checklist", "Tiered alerts",
                      "Sighting + GPS", "AI shortlist + review"],
             "tagline": "Every second counts.",
+            "video_url": None,   # <-- paste YouTube/Drive link to activate poster
             "pitch": "Verified intake, risk-based tiered alerts, GPS sightings "
                      "and AI photo shortlisting in one place.",
             "highlights": ["Verified case intake", "Risk-based tiered alerts",
@@ -151,6 +153,7 @@ DATA = {
             "flow": ["Report lost item", "Upload found photo", "CLIP image matching",
                      "Top 3 matches", "Verify & return item"],
             "tagline": "Snap it. Match it. Return it.",
+            "video_url": None,   # <-- paste YouTube/Drive link to activate poster
             "pitch": "Lost-item reports matched against found-item photos "
                      "with CLIP - top 3 matches, verified return.",
             "highlights": ["Image + text matching", "Top 3 candidate matches",
@@ -429,30 +432,65 @@ def flow_strip(c, topic):
         c.drawCentredString(cx, 68.3, label)
 
 
-def highlights_strip(c, topic):
-    """Three key-idea pills in the gap below the Problem Statement card."""
+def problem_panels(c, topic, idx):
+    """Below-card panels on Problem pages: video poster + key-idea pills.
+
+    Left: navy 'Watch the Explainer' poster with a gold play button. If the
+    topic has a "video_url" in DATA the whole panel is clickable; otherwise
+    it shows a VIDEO COMING SOON pill (placeholder until links are supplied).
+    Right: the topic's three highlight pills, stacked.
+    """
     if not ENHANCED:
         return
-    items = topic.get("highlights", [])
-    if not items:
-        return
-    c.setFont(BOLD, 9)
-    c.setFillColor(MUTED)
-    c.drawString(54, 106.3, "KEY IDEA")
-    pill_w, pill_h, y = 272, 42, 60
-    x = 54
-    for label in items[:3]:
+    # --- video poster (left) ---
+    x, y, w, h = 54, 64, 500, 76
+    c.setFillColor(NAVY)
+    c.roundRect(x, y, w, h, 12, stroke=0, fill=1)
+    cx, cy = 112, y + h / 2
+    c.setFillColor(GOLD)
+    c.circle(cx, cy, 24, stroke=0, fill=1)
+    p = c.beginPath()
+    p.moveTo(cx - 8, cy - 12)
+    p.lineTo(cx - 8, cy + 12)
+    p.lineTo(cx + 13, cy)
+    p.close()
+    c.setFillColor(NAVY)
+    c.drawPath(p, stroke=0, fill=1)
+    url = topic.get("video_url")
+    c.setFillColor(WHITE)
+    c.setFont(BOLD, 15)
+    c.drawString(152, y + 52, "Watch the Explainer")
+    c.setFillColor(CARD)
+    c.setFont(REG, 11.5)
+    c.drawString(152, y + 31, f"Problem statement video · Topic {idx}")
+    if url:
+        c.setFillColor(GOLD)
+        c.roundRect(152, y + 6, 104, 18, 9, stroke=0, fill=1)
+        c.setFillColor(NAVY)
+        c.setFont(BOLD, 9)
+        c.drawCentredString(152 + 52, y + 12.2, "PLAY VIDEO")
+        c.linkURL(url, (x, y, x + w, y + h), relative=0)
+    else:
+        c.setStrokeColor(GOLD)
+        c.setLineWidth(1)
+        c.roundRect(152, y + 6, 132, 18, 9, stroke=1, fill=0)
+        c.setFillColor(GOLD)
+        c.setFont(BOLD, 8.5)
+        c.drawCentredString(152 + 66, y + 12.4, "VIDEO COMING SOON")
+    # --- key-idea pills (right, stacked) ---
+    hx, hw, row_h, gap, top = 570, 336, 22, 5, y + h
+    for i, label in enumerate(topic.get("highlights", [])[:3]):
+        ry = top - (i + 1) * row_h - i * gap
         c.setFillColor(CARD)
         c.setStrokeColor(BORDER)
         c.setLineWidth(1)
-        c.roundRect(x, y, pill_w, pill_h, 10, stroke=1, fill=1)
+        c.roundRect(hx, ry, hw, row_h, 8, stroke=1, fill=1)
         c.setFillColor(GOLD)
-        c.circle(x + 20, y + pill_h / 2, 4.5, stroke=0, fill=1)
-        size = fit_size(c, label, BOLD, 12.5, pill_w - 48, floor=10)
+        c.circle(hx + 16, ry + row_h / 2, 3.5, stroke=0, fill=1)
+        size = fit_size(c, label, BOLD, 11.5, hw - 44, floor=9.5)
         c.setFont(BOLD, size)
         c.setFillColor(NAVY)
-        c.drawString(x + 34, y + pill_h / 2 - size * 0.36, label)
-        x += pill_w + 18
+        c.drawString(hx + 28, ry + row_h / 2 - size * 0.36, label)
 
 
 def cover_chips(c, idx, total):
@@ -676,11 +714,14 @@ def page_problem(c, topic, idx, page_no):
     subtitle(c, f"Topic {idx}  ·  {topic['name']}")
     topic_badge(c, idx)
 
-    # light card + left accent bar (exact sample geometry)
+    # light card + left accent bar (exact sample geometry; in the enhanced
+    # edition the card ends higher to leave room for the video poster panel)
+    card_bottom = 148 if ENHANCED else 115.2
+    card_h = 360 - card_bottom
     c.setFillColor(CARD)
-    c.roundRect(54, 115.2, 852, 244.8, 9.792, stroke=0, fill=1)
+    c.roundRect(54, card_bottom, 852, card_h, 9.792, stroke=0, fill=1)
     c.setFillColor(ACCENT)
-    c.rect(54, 115.2, 6.48, 244.8, stroke=0, fill=1)
+    c.rect(54, card_bottom, 6.48, card_h, stroke=0, fill=1)
 
     heading = topic.get("problem_heading", "Your problem statement")
     size = fit_size(c, heading, REG, 18, 789.6)
@@ -688,10 +729,14 @@ def page_problem(c, topic, idx, page_no):
     c.setFillColor(INK)
     c.drawString(86.4, 320.83, heading)
 
-    draw_bullets(c, topic["problem"], 86.4, 269.59, 18, 789.6, 25.56,
-                 font=REG, color=INK, floor=12)
+    if ENHANCED:
+        draw_bullets(c, topic["problem"], 86.4, 278, 18, 789.6, 25.56,
+                     font=REG, color=INK, floor=12, y_min=162)
+        problem_panels(c, topic, idx)
+    else:
+        draw_bullets(c, topic["problem"], 86.4, 269.59, 18, 789.6, 25.56,
+                     font=REG, color=INK, floor=12)
 
-    highlights_strip(c, topic)
     footer(c, page_no, "white")
 
 
