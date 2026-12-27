@@ -53,6 +53,10 @@ DATA = {
     "topics": [
         {
             "name": "Low-Bandwidth, Privacy-Respecting Exam Proctoring",
+            "short_name": "Low-Bandwidth Exam Proctoring",
+            "chip": "1 · Proctoring",
+            "flow": ["Camera input", "On-device AI checks", "Flag unusual events",
+                     "Send short clips only", "Examiner dashboard"],
             "problem_heading": "Your problem statement",
             "problem": [
                 "Online exam proctoring often depends on continuous video "
@@ -90,6 +94,10 @@ DATA = {
         },
         {
             "name": "Missing Child Alert & Search System",
+            "short_name": "Missing Child Alert & Search",
+            "chip": "2 · Missing Child",
+            "flow": ["Verified case intake", "Risk checklist", "Tiered alerts",
+                     "Sighting + GPS", "AI shortlist + review"],
             "problem_heading": "Your problem statement",
             "problem": [
                 "The project aims to improve coordination and information "
@@ -128,6 +136,10 @@ DATA = {
         },
         {
             "name": "Lost and Found with Image Matching",
+            "short_name": "Lost and Found with Image Matching",
+            "chip": "3 · Lost & Found",
+            "flow": ["Report lost item", "Upload found photo", "CLIP image matching",
+                     "Top 3 matches", "Verify & return item"],
             "problem_heading": "Your problem statement",
             "problem": [
                 "Finding lost items on campus is difficult when lost and found "
@@ -176,6 +188,11 @@ CARD = Color(0.933, 0.941, 0.98)        # #EEF0FA light card
 BORDER = Color(0.835, 0.851, 0.933)     # #D5D9EE borders
 MUTED = Color(0.42, 0.439, 0.502)       # #6B7080 muted text
 WHITE = Color(1, 1, 1)
+GOLD = Color(0.949, 0.718, 0.251)       # #F2B740 warm accent for highlights
+
+# "Judge-wow" enhancements (glowing covers, flow strips, links, bookmarks).
+# Set MINI_ENHANCED=0 to regenerate the plain sample-matching deck.
+ENHANCED = os.environ.get("MINI_ENHANCED", "1") not in ("0", "false", "no")
 
 EYEBROW = "S.Y. B.TECH ·  MINI PROJECT"
 FOOTER_TMPL = "Universal SkillTech University  |  Dept. of AIML      {:02d}"
@@ -323,6 +340,109 @@ def footer(c, page_no, kind="white"):
         footer_text(c, page_no, white=False)
 
 
+def glow_circles(c, color=WHITE, alpha=0.07):
+    """Soft translucent circles behind cover/Q&A content."""
+    c.saveState()
+    c.setFillColor(color)
+    c.setFillAlpha(alpha)
+    c.circle(880, 475, 190, stroke=0, fill=1)
+    c.circle(55, 35, 150, stroke=0, fill=1)
+    c.circle(690, 55, 110, stroke=0, fill=1)
+    c.restoreState()
+
+
+def topic_badge(c, idx):
+    """Small 'TOPIC n' pill in the top-right of content pages."""
+    if not ENHANCED:
+        return
+    label = f"TOPIC {idx}"
+    c.setFont(BOLD, 11)
+    w = c.stringWidth(label, BOLD, 11) + 30
+    x, y, h = 906 - w, 468, 24
+    c.setFillColor(NAVY)
+    c.roundRect(x, y, w, h, 12, stroke=0, fill=1)
+    c.setFillColor(GOLD)
+    c.circle(x + 12, y + h / 2, 3.2, stroke=0, fill=1)
+    c.setFillColor(WHITE)
+    c.drawCentredString(x + w / 2 + 5, y + 8.2, label)
+
+
+def flow_strip(c, topic):
+    """'HOW IT WORKS' step strip in the gap below the Scope cards."""
+    if not ENHANCED:
+        return
+    steps = topic.get("flow", [])
+    if not steps:
+        return
+    c.setFont(BOLD, 9)
+    c.setFillColor(MUTED)
+    c.drawString(54, 106.3, "HOW IT WORKS")
+    c.setFillColor(NAVY)
+    c.roundRect(54, 60, 852, 42, 10, stroke=0, fill=1)
+    n = len(steps)
+    left, right = 124, 832
+    centers = [left + (right - left) * (i / (n - 1)) if n > 1
+               else (left + right) / 2 for i in range(n)]
+    if n > 1:                                   # connector + arrowheads
+        c.saveState()
+        c.setStrokeColor(WHITE)
+        c.setStrokeAlpha(0.45)
+        c.setLineWidth(1.2)
+        c.line(centers[0], 90, centers[-1], 90)
+        c.restoreState()
+        c.setFillColor(GOLD)
+        for a, b in zip(centers, centers[1:]):
+            mx = (a + b) / 2
+            p = c.beginPath()
+            p.moveTo(mx - 4, 85.5)
+            p.lineTo(mx + 5, 90)
+            p.lineTo(mx - 4, 94.5)
+            p.close()
+            c.drawPath(p, stroke=0, fill=1)
+    for i, (cx, label) in enumerate(zip(centers, steps), 1):
+        c.setFillColor(GOLD)
+        c.circle(cx, 90, 10, stroke=0, fill=1)
+        c.setFillColor(NAVY)
+        c.setFont(BOLD, 11)
+        c.drawCentredString(cx, 86.4, str(i))
+        avail = 2 * min(cx - 62, 898 - cx)
+        size = fit_size(c, label, REG, 10.5, min(152, avail), floor=8.5)
+        c.setFont(REG, size)
+        c.setFillColor(WHITE)
+        c.drawCentredString(cx, 68.3, label)
+
+
+def cover_chips(c, idx, total):
+    """Clickable topic-navigation pills along the bottom of a cover page."""
+    if not ENHANCED or total < 1:
+        return
+    topics = DATA.get("topics", [])
+    chip_w, chip_h, gap, y, x = 176, 28, 14, 72, 54
+    for i in range(1, total + 1):
+        label = topics[i - 1].get("chip", f"{i} Topic {i}") \
+            if i - 1 < len(topics) else f"{i} Topic {i}"
+        current = (i == idx)
+        if current:
+            c.setFillColor(GOLD)
+            c.roundRect(x, y, chip_w, chip_h, 14, stroke=0, fill=1)
+        else:
+            c.saveState()
+            c.setFillColor(WHITE)
+            c.setFillAlpha(0.16)
+            c.roundRect(x, y, chip_w, chip_h, 14, stroke=0, fill=1)
+            c.setFillAlpha(0.55)
+            c.setStrokeColor(WHITE)
+            c.roundRect(x, y, chip_w, chip_h, 14, stroke=1, fill=0)
+            c.restoreState()
+        c.setFillColor(NAVY if current else WHITE)
+        size = fit_size(c, label, BOLD, 11, chip_w - 20, floor=9)
+        c.setFont(BOLD, size)
+        c.drawCentredString(x + chip_w / 2, y + 9.8, label)
+        c.linkRect("", f"topic{i}_cover", (x, y, x + chip_w, y + chip_h),
+                   relative=0)
+        x += chip_w + gap
+
+
 def draw_bullets(c, items, x, y0, size, max_w, leading, font=None, color=None,
                  floor=11.0, y_min=120.0):
     """Bulleted list with wrapping + auto fit inside the card.
@@ -371,7 +491,18 @@ def draw_numbered(c, items, x, y0, size, max_w, leading, y_min=131.0,
     c.setFillColor(INK)
     y = y0
     for ln, hang in laid:
-        c.drawString(x + hang, y, ln)
+        x_line = x + hang
+        c.drawString(x_line, y, ln)
+        if ENHANCED and "http" in ln:
+            j = ln.index("http")
+            url = ln[j:].strip()
+            xu = x_line + c.stringWidth(ln[:j], REG, size)
+            wu = c.stringWidth(url, REG, size)
+            c.setStrokeColor(ACCENT)
+            c.setLineWidth(0.9)
+            c.line(xu, y - 3.2, xu + wu, y - 3.2)
+            c.linkURL(url, (xu, y - 3.2, xu + wu, y + size * 0.85),
+                      relative=0)
         y -= leading
 
 
@@ -393,15 +524,25 @@ def page_team(c, data, page_no):
     for x0, member in zip(xs, team):
         c.setFillColor(CARD)
         c.roundRect(x0, 129.6, card_w, 241.2, 11.016, stroke=0, fill=1)
+        if ENHANCED:                            # accent bar inside card top
+            c.setFillColor(ACCENT)
+            c.roundRect(x0 + 10, 354.8, card_w - 20, 10, 5, stroke=0, fill=1)
         cx = x0 + card_w / 2
         # avatar
         c.setFillColor(WHITE)
         c.setStrokeColor(BORDER)
         c.setLineWidth(1)
         c.circle(cx, 293.4, 55.8, stroke=1, fill=1)
-        c.setFillColor(BORDER)
-        c.circle(cx, 316.08, 15.12, stroke=0, fill=1)
-        top_rounded_rect(c, cx - 28.8, 259.2, 57.6, 36, 6)
+        if ENHANCED:                            # initials instead of icon
+            parts = member["name"].split()
+            initials = (parts[0][0] + parts[-1][0]).upper()
+            c.setFillColor(NAVY)
+            c.setFont(BOLD, 26)
+            c.drawCentredString(cx, 293.4 - 9.5, initials)
+        else:
+            c.setFillColor(BORDER)
+            c.circle(cx, 316.08, 15.12, stroke=0, fill=1)
+            top_rounded_rect(c, cx - 28.8, 259.2, 57.6, 36, 6)
         # name + roll
         name = member["name"]
         size = fit_size(c, name, BOLD, 17.04, card_w - 16, floor=11)
@@ -427,10 +568,21 @@ def page_team(c, data, page_no):
 
 
 def page_cover(c, topic, idx, total, page_no):
+    # Solid brand blue (not a gradient) so the pre-composited watermark
+    # blends seamlessly, exactly as in the sample.
     c.setFillColor(ACCENT)
     c.rect(0, 0, W, H, stroke=0, fill=1)
     # watermark globe (drawn 395.64 wide, clipped by page edge — as in sample)
     c.drawImage(IMG_WATERMARK, 585.6, 122.4, 395.64, 331.2)
+    if ENHANCED:
+        glow_circles(c, WHITE, 0.06)
+        # giant ghost topic number behind the title area's right side
+        c.saveState()
+        c.setFillColor(WHITE)
+        c.setFillAlpha(0.10)
+        c.setFont(BOLD, 170)
+        c.drawString(598, 148, f"{idx:02d}")
+        c.restoreState()
 
     c.setFillColor(WHITE)
     c.rect(54, 352.08, 25.2, 4.32, stroke=0, fill=1)
@@ -466,6 +618,7 @@ def page_cover(c, topic, idx, total, page_no):
     c.setFont(REG, 15.96)
     c.drawString(54, topic_y, f"Topic {idx} of {total}")
 
+    cover_chips(c, idx, total)
     footer(c, page_no, "blue")
 
 
@@ -474,6 +627,7 @@ def page_problem(c, topic, idx, page_no):
     c.rect(0, 0, W, H, stroke=0, fill=1)
     header(c, "Problem Statement")
     subtitle(c, f"Topic {idx}  ·  {topic['name']}")
+    topic_badge(c, idx)
 
     # light card + left accent bar (exact sample geometry)
     c.setFillColor(CARD)
@@ -498,6 +652,7 @@ def page_scope(c, topic, idx, page_no):
     c.rect(0, 0, W, H, stroke=0, fill=1)
     header(c, "Scope & Technologies")
     subtitle(c, f"Topic {idx}  ·  {topic['name']}")
+    topic_badge(c, idx)
 
     # two white cards with top accent bars (exact sample geometry)
     for x0 in (54, 494.4):
@@ -527,6 +682,7 @@ def page_scope(c, topic, idx, page_no):
     draw_bullets(c, tech_bullets, 523.25, 275.95, 15.96, 358.75, 25.2,
                  font=REG, color=INK, floor=11)
 
+    flow_strip(c, topic)
     footer(c, page_no, "white")
 
 
@@ -535,6 +691,7 @@ def page_references(c, topic, page_no):
     c.rect(0, 0, W, H, stroke=0, fill=1)
     header(c, "References")
     subtitle(c, f"Topic {page_references_idx}  ·  {topic['name']}")
+    topic_badge(c, page_references_idx)
 
     # light card + left accent bar (same as Problem Statement page)
     c.setFillColor(CARD)
@@ -556,6 +713,8 @@ def page_qa(c, page_no):
     c.setFillColor(ACCENT)
     c.rect(0, 0, W, H, stroke=0, fill=1)
     c.drawImage(IMG_WATERMARK, 585.6, 122.4, 395.64, 331.2)
+    if ENHANCED:
+        glow_circles(c, WHITE, 0.06)
 
     c.setFillColor(WHITE)
     c.rect(54, 370.08, 25.2, 4.32, stroke=0, fill=1)
@@ -576,6 +735,8 @@ def page_qa(c, page_no):
 def page_thanks(c, data, page_no):
     c.setFillColor(WHITE)
     c.rect(0, 0, W, H, stroke=0, fill=1)
+    if ENHANCED:
+        glow_circles(c, ACCENT, 0.07)
     c.drawImage(IMG_LOGO_BIG, 328.8, 380.88, 301.68, 94.32)
 
     c.setFillColor(NAVY)
@@ -606,23 +767,41 @@ def build(data=None, out_path=None):
     c = canvas.Canvas(out_path, pagesize=(W, H))
     c.setTitle("S.Y. B.Tech AIML - Mini Project Topic Selection")
     c.setAuthor("Universal SkillTech University - Dept. of AIML")
+    if ENHANCED:
+        c.setSubject("Interactive mini-project topic selection deck: "
+                     "exam proctoring, missing-child alerts, lost & found")
+        c.setKeywords("AIML,mini project,exam proctoring,missing child,"
+                      "lost and found,CLIP")
+
+    def _bm(key, title, level=0):
+        if ENHANCED:
+            c.bookmarkPage(key)
+            c.addOutlineEntry(title, key, level=level, closed=False)
 
     topics = data["topics"]
     total = len(topics)
     page_no = 1
 
+    _bm("team", "Meet the Team")
     page_team(c, data, page_no); page_no += 1; c.showPage()
     for i, topic in enumerate(topics, start=1):
+        short = topic.get("short_name", topic["name"])
+        _bm(f"topic{i}_cover", f"Topic {i} - {short}")
         page_cover(c, topic, i, total, page_no)
         page_no += 1; c.showPage()
+        _bm(f"topic{i}_problem", "Problem Statement", level=1)
         page_problem(c, topic, i, page_no)
         page_no += 1; c.showPage()
+        _bm(f"topic{i}_scope", "Scope & Technologies", level=1)
         page_scope(c, topic, i, page_no)
         page_no += 1; c.showPage()
+        _bm(f"topic{i}_refs", "References", level=1)
         page_references_idx = i
         page_references(c, topic, page_no)
         page_no += 1; c.showPage()
+    _bm("qa", "Q & A")
     page_qa(c, page_no); page_no += 1; c.showPage()
+    _bm("thanks", "Thank You")
     page_thanks(c, data, page_no); c.showPage()
 
     c.save()
