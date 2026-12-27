@@ -57,6 +57,11 @@ DATA = {
             "chip": "1 · Proctoring",
             "flow": ["Camera input", "On-device AI checks", "Flag unusual events",
                      "Send short clips only", "Examiner dashboard"],
+            "tagline": "Privacy first. Bandwidth smart.",
+            "pitch": "On-device AI flags unusual exam events and shares only "
+                     "short clips - no continuous streaming.",
+            "highlights": ["No continuous video streaming",
+                           "On-device AI monitoring", "Only short clips shared"],
             "problem_heading": "Your problem statement",
             "problem": [
                 "Online exam proctoring often depends on continuous video "
@@ -98,6 +103,11 @@ DATA = {
             "chip": "2 · Missing Child",
             "flow": ["Verified case intake", "Risk checklist", "Tiered alerts",
                      "Sighting + GPS", "AI shortlist + review"],
+            "tagline": "Every second counts.",
+            "pitch": "Verified intake, risk-based tiered alerts, GPS sightings "
+                     "and AI photo shortlisting in one place.",
+            "highlights": ["Verified case intake", "Risk-based tiered alerts",
+                           "AI photo shortlisting"],
             "problem_heading": "Your problem statement",
             "problem": [
                 "The project aims to improve coordination and information "
@@ -140,6 +150,11 @@ DATA = {
             "chip": "3 · Lost & Found",
             "flow": ["Report lost item", "Upload found photo", "CLIP image matching",
                      "Top 3 matches", "Verify & return item"],
+            "tagline": "Snap it. Match it. Return it.",
+            "pitch": "Lost-item reports matched against found-item photos "
+                     "with CLIP - top 3 matches, verified return.",
+            "highlights": ["Image + text matching", "Top 3 candidate matches",
+                           "Verified ownership return"],
             "problem_heading": "Your problem statement",
             "problem": [
                 "Finding lost items on campus is difficult when lost and found "
@@ -193,6 +208,8 @@ GOLD = Color(0.949, 0.718, 0.251)       # #F2B740 warm accent for highlights
 # "Judge-wow" enhancements (glowing covers, flow strips, links, bookmarks).
 # Set MINI_ENHANCED=0 to regenerate the plain sample-matching deck.
 ENHANCED = os.environ.get("MINI_ENHANCED", "1") not in ("0", "false", "no")
+TRANSITIONS = ENHANCED and \
+    os.environ.get("MINI_TRANSITIONS", "1") not in ("0", "false", "no")
 
 EYEBROW = "S.Y. B.TECH ·  MINI PROJECT"
 FOOTER_TMPL = "Universal SkillTech University  |  Dept. of AIML      {:02d}"
@@ -412,6 +429,32 @@ def flow_strip(c, topic):
         c.drawCentredString(cx, 68.3, label)
 
 
+def highlights_strip(c, topic):
+    """Three key-idea pills in the gap below the Problem Statement card."""
+    if not ENHANCED:
+        return
+    items = topic.get("highlights", [])
+    if not items:
+        return
+    c.setFont(BOLD, 9)
+    c.setFillColor(MUTED)
+    c.drawString(54, 106.3, "KEY IDEA")
+    pill_w, pill_h, y = 272, 42, 60
+    x = 54
+    for label in items[:3]:
+        c.setFillColor(CARD)
+        c.setStrokeColor(BORDER)
+        c.setLineWidth(1)
+        c.roundRect(x, y, pill_w, pill_h, 10, stroke=1, fill=1)
+        c.setFillColor(GOLD)
+        c.circle(x + 20, y + pill_h / 2, 4.5, stroke=0, fill=1)
+        size = fit_size(c, label, BOLD, 12.5, pill_w - 48, floor=10)
+        c.setFont(BOLD, size)
+        c.setFillColor(NAVY)
+        c.drawString(x + 34, y + pill_h / 2 - size * 0.36, label)
+        x += pill_w + 18
+
+
 def cover_chips(c, idx, total):
     """Clickable topic-navigation pills along the bottom of a cover page."""
     if not ENHANCED or total < 1:
@@ -617,6 +660,10 @@ def page_cover(c, topic, idx, total, page_no):
     c.setFillColor(CARD)
     c.setFont(REG, 15.96)
     c.drawString(54, topic_y, f"Topic {idx} of {total}")
+    if ENHANCED and topic.get("tagline"):
+        c.setFillColor(GOLD)
+        c.setFont(BOLD, 15.96)
+        c.drawString(54, max(128.0, topic_y - 28), topic["tagline"])
 
     cover_chips(c, idx, total)
     footer(c, page_no, "blue")
@@ -644,6 +691,7 @@ def page_problem(c, topic, idx, page_no):
     draw_bullets(c, topic["problem"], 86.4, 269.59, 18, 789.6, 25.56,
                  font=REG, color=INK, floor=12)
 
+    highlights_strip(c, topic)
     footer(c, page_no, "white")
 
 
@@ -709,6 +757,82 @@ def page_references(c, topic, page_no):
 page_references_idx = 1
 
 
+def _agenda_icon(c, idx, cx, cy):
+    """Simple vector icon per topic, drawn inside a white circle."""
+    c.setFillColor(WHITE)
+    c.setStrokeColor(BORDER)
+    c.setLineWidth(1)
+    c.circle(cx, cy, 27, stroke=1, fill=1)
+    c.setStrokeColor(ACCENT)
+    c.setFillColor(ACCENT)
+    c.setLineWidth(3.2)
+    if idx == 1:                                # eye (proctoring)
+        c.ellipse(cx - 16, cy - 10, cx + 16, cy + 10, stroke=1, fill=0)
+        c.circle(cx, cy, 5.5, stroke=0, fill=1)
+    elif idx == 2:                              # map pin (missing child)
+        c.circle(cx, cy + 3, 11, stroke=0, fill=1)
+        p = c.beginPath()
+        p.moveTo(cx - 10, cy - 1)
+        p.lineTo(cx + 10, cy - 1)
+        p.lineTo(cx, cy - 17)
+        p.close()
+        c.drawPath(p, stroke=0, fill=1)
+        c.setFillColor(WHITE)
+        c.circle(cx, cy + 3, 4.5, stroke=0, fill=1)
+    else:                                       # magnifier (lost & found)
+        c.setLineCap(1)
+        c.circle(cx - 4, cy + 3, 11, stroke=1, fill=0)
+        c.line(cx + 4, cy - 5, cx + 15, cy - 16)
+
+
+def page_agenda(c, topics, page_no):
+    """'Three Ideas. One Team.' - clickable topic cards (enhanced only)."""
+    c.setFillColor(WHITE)
+    c.rect(0, 0, W, H, stroke=0, fill=1)
+    header(c, "Three Ideas. One Team.")
+    subtitle(c, "Select any topic card to jump straight to its presentation")
+
+    card_w, card_h, y0 = 272, 212, 148
+    for i, topic in enumerate(topics, 1):
+        x = 54 + (i - 1) * (card_w + 18)
+        c.setFillColor(CARD)
+        c.setStrokeColor(BORDER)
+        c.setLineWidth(1)
+        c.roundRect(x, y0, card_w, card_h, 14, stroke=1, fill=1)
+        c.setFillColor(ACCENT)                  # top accent strip
+        c.roundRect(x + 12, y0 + card_h - 16, card_w - 24, 7, 3.5,
+                    stroke=0, fill=1)
+        # big number + icon
+        c.setFillColor(NAVY)
+        c.setFont(BOLD, 30)
+        c.drawString(x + 20, y0 + card_h - 58, f"{i:02d}")
+        _agenda_icon(c, i, x + card_w - 44, y0 + card_h - 46)
+        # short title (wrapped, up to 2 lines)
+        c.setFillColor(NAVY)
+        ty = y0 + card_h - 92
+        for ln in wrap(c, topic.get("short_name", topic["name"]), BOLD, 16.5,
+                       card_w - 40)[:2]:
+            c.setFont(BOLD, 16.5)
+            c.drawString(x + 20, ty, ln)
+            ty -= 21
+        # pitch
+        c.setFillColor(MUTED)
+        c.setFont(REG, 12.5)
+        for ln in wrap(c, topic.get("pitch", ""), REG, 12.5, card_w - 40)[:4]:
+            c.drawString(x + 20, ty, ln)
+            ty -= 17
+        # button
+        by = y0 + 10
+        c.setFillColor(ACCENT)
+        c.roundRect(x + 20, by, 132, 27, 13.5, stroke=0, fill=1)
+        c.setFillColor(WHITE)
+        c.setFont(BOLD, 10.5)
+        c.drawCentredString(x + 20 + 66, by + 9.6, "OPEN TOPIC")
+        c.linkRect("", f"topic{i}_cover", (x, y0, x + card_w, y0 + card_h),
+                   relative=0)
+    footer(c, page_no, "white")
+
+
 def page_qa(c, page_no):
     c.setFillColor(ACCENT)
     c.rect(0, 0, W, H, stroke=0, fill=1)
@@ -759,6 +883,40 @@ def page_thanks(c, data, page_no):
 
 
 # --------------------------------------------------------------------------
+def _add_transitions(path):
+    """Post-process with pypdf: fade transition on every page + viewer prefs.
+
+    Best-effort only (Acrobat honours /Trans; other viewers ignore it).
+    MINI_TRANSITIONS=0 disables. Links/outlines are preserved by pypdf's
+    append and verified by the build checks.
+    """
+    try:
+        from pypdf import PdfReader, PdfWriter
+        from pypdf.generic import (BooleanObject, DictionaryObject,
+                                   FloatObject, NameObject)
+    except Exception as exc:
+        print(f"warning: page transitions skipped ({exc})")
+        return
+    reader = PdfReader(path)
+    writer = PdfWriter()
+    writer.append(reader)
+    for page in writer.pages:
+        trans = DictionaryObject()
+        trans[NameObject("/S")] = NameObject("/Fade")
+        trans[NameObject("/D")] = FloatObject(0.8)
+        page[NameObject("/Trans")] = trans
+    prefs = DictionaryObject()
+    prefs[NameObject("/FitWindow")] = BooleanObject(True)
+    prefs[NameObject("/HideToolbar")] = BooleanObject(False)
+    writer.root_object[NameObject("/ViewerPreferences")] = prefs
+    writer.root_object[NameObject("/PageMode")] = NameObject("/UseOutlines")
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as fh:
+        writer.write(fh)
+    os.replace(tmp, path)
+    print("transitions: 0.8s fade added to all pages")
+
+
 def build(data=None, out_path=None):
     global page_references_idx
     data = data or DATA
@@ -784,6 +942,9 @@ def build(data=None, out_path=None):
 
     _bm("team", "Meet the Team")
     page_team(c, data, page_no); page_no += 1; c.showPage()
+    if ENHANCED:
+        _bm("agenda", "Three Topics at a Glance")
+        page_agenda(c, topics, page_no); page_no += 1; c.showPage()
     for i, topic in enumerate(topics, start=1):
         short = topic.get("short_name", topic["name"])
         _bm(f"topic{i}_cover", f"Topic {i} - {short}")
@@ -805,6 +966,8 @@ def build(data=None, out_path=None):
     page_thanks(c, data, page_no); c.showPage()
 
     c.save()
+    if TRANSITIONS:
+        _add_transitions(out_path)
     return out_path
 
 
