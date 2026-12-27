@@ -451,8 +451,9 @@ def page_cover(c, topic, idx, total, page_no):
     first_baseline = 270 + (n - 1) * line_h / 2      # block centred at y=270
     # ...but never let a tall (2-3 line) title crowd the eyebrow above it
     # (eyebrow baseline 349.39, tick bottom 352.08): keep the first line's
-    # cap-top (baseline + ~0.72*size) at or below y=338, leaving a clear gap.
-    first_baseline = min(first_baseline, 338 - 0.72 * size)
+    # cap-top (baseline + ~0.72*size) at or below y=320, leaving a clear
+    # ~29pt gap below the eyebrow baseline.
+    first_baseline = min(first_baseline, 320 - 0.72 * size)
     c.setFont(BOLD, size)
     c.setFillColor(WHITE)
     y = first_baseline
